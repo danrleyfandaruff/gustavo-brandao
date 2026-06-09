@@ -1,91 +1,238 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gustavo Brandão</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinanceiroBot · Relatório</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --green: #10b981;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #94a3b8;
+      --red: #f43f5e;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
+    /* HEADER */
+    .header { background: var(--green); padding: 24px 16px 20px; color: white; }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header p  { font-size: 13px; opacity: .8; margin-top: 3px; }
 
-        header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 80px 20px;
-            text-align: center;
-        }
+    /* MONTHS */
+    .months-scroll { background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+    .months-scroll::-webkit-scrollbar { display: none; }
+    .months-inner { display: flex; padding: 12px 16px; gap: 8px; width: max-content; }
+    .mbtn { padding: 6px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: none; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: .15s; white-space: nowrap; }
+    .mbtn.active { background: var(--green); border-color: var(--green); color: white; font-weight: 600; }
 
-        header h1 {
-            font-size: 3em;
-            margin-bottom: 10px;
-        }
+    /* CARDS */
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+    .card { background: var(--surface); border-radius: 14px; padding: 14px 16px; border: 1px solid var(--border); }
+    .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    .card-value { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .card-value.green { color: var(--green); }
 
-        header p {
-            font-size: 1.2em;
-            opacity: 0.9;
-        }
+    /* SECTION */
+    .section { padding: 0 16px 16px; }
+    .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 10px; }
 
-        main {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 40px 20px;
-        }
+    /* CATEGORY BARS */
+    .cat-row { background: var(--surface); border-radius: 12px; padding: 12px 14px; border: 1px solid var(--border); margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+    .cat-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .cat-info { flex: 1; min-width: 0; }
+    .cat-name { font-size: 14px; font-weight: 600; }
+    .cat-track { height: 4px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+    .cat-fill  { height: 100%; border-radius: 2px; }
+    .cat-amount { font-size: 15px; font-weight: 700; flex-shrink: 0; }
 
-        section {
-            margin-bottom: 60px;
-        }
+    /* CHIPS */
+    .chips-scroll { overflow-x: auto; scrollbar-width: none; padding: 0 16px 14px; }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chips-inner { display: flex; gap: 8px; width: max-content; }
+    .chip { padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: none; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; transition: .15s; white-space: nowrap; }
+    .chip.active { background: var(--text); border-color: var(--text); color: white; }
 
-        h2 {
-            color: #667eea;
-            margin-bottom: 20px;
-            font-size: 2em;
-            border-bottom: 3px solid #667eea;
-            padding-bottom: 10px;
-        }
+    /* TRANSACTIONS */
+    .txs { padding: 0 16px 100px; }
+    .tx { background: var(--surface); border-radius: 12px; padding: 12px 14px; border: 1px solid var(--border); margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+    .tx-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-desc { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tx-val  { font-size: 15px; font-weight: 700; color: var(--red); flex-shrink: 0; }
 
-        footer {
-            background: #333;
-            color: white;
-            text-align: center;
-            padding: 20px;
-            margin-top: 60px;
-        }
-    </style>
+    /* EMPTY / LOADING */
+    .center { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .center .ico { font-size: 48px; margin-bottom: 12px; }
+    .center p { font-size: 15px; line-height: 1.5; }
+  </style>
 </head>
 <body>
-    <header>
-        <h1>Gustavo Brandão</h1>
-        <p>Bem-vindo ao meu portfólio</p>
-    </header>
 
-    <main>
-        <section>
-            <h2>Sobre Mim</h2>
-            <p>Olá! Sou Gustavo Brandão. Este é o meu espaço para compartilhar meus projetos e trabalhos.</p>
-        </section>
+<div class="header">
+  <h1>💰 FinanceiroBot</h1>
+  <p id="hd-sub">Relatório de Gastos</p>
+</div>
 
-        <section>
-            <h2>Projetos</h2>
-            <p>Confira os meus projetos mais recentes aqui.</p>
-        </section>
+<div class="months-scroll">
+  <div class="months-inner" id="months"></div>
+</div>
 
-        <section>
-            <h2>Contato</h2>
-            <p>Entre em contato comigo através das redes sociais ou email.</p>
-        </section>
-    </main>
+<div id="app"><div class="center"><div class="ico">⏳</div><p>Carregando...</p></div></div>
 
-    <footer>
-        <p>&copy; 2024 Gustavo Brandão. Todos os direitos reservados.</p>
-    </footer>
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const SUPABASE_URL  = 'SEU_SUPABASE_URL';
+const SUPABASE_KEY  = 'SEU_SUPABASE_ANON_KEY';
+// ────────────────────────────────────────────────────────
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const phone = new URLSearchParams(location.search).get('phone');
+
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+               'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+const CAT_COLOR = {
+  'Farmácia':'#10b981','Gasolina':'#f59e0b','Mercado':'#3b82f6',
+  'Alimentação':'#f97316','Restaurante':'#f97316','Transporte':'#8b5cf6',
+  'Saúde':'#ef4444','Lazer':'#ec4899','Educação':'#06b6d4',
+  'Casa':'#84cc16','Roupas':'#a855f7',
+};
+const CAT_EMOJI = {
+  'Farmácia':'💊','Gasolina':'⛽','Mercado':'🛒','Alimentação':'🍽️',
+  'Restaurante':'🍕','Transporte':'🚗','Saúde':'🏥','Lazer':'🎉',
+  'Educação':'📚','Casa':'🏠','Roupas':'👕',
+};
+const color = c => CAT_COLOR[c] || '#64748b';
+const emoji = c => CAT_EMOJI[c] || '💳';
+const fmt   = v => 'R$ ' + Number(v).toFixed(2).replace('.',',');
+const fmtD  = d => { const [,m,day]=d.split('-'); return `${day}/${m}`; };
+
+let curM = new Date().getMonth(), curY = new Date().getFullYear();
+let selCat = 'all', data = [];
+
+// ── MONTHS ──
+function buildMonths() {
+  const now = new Date(), el = document.getElementById('months');
+  let h = '';
+  for (let i=5; i>=0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const m=d.getMonth(), y=d.getFullYear();
+    const label = MESES[m].slice(0,3) + (y!==now.getFullYear() ? ' '+y : '');
+    h += `<button class="mbtn${m===curM&&y===curY?' active':''}" onclick="pick(${m},${y})">${label}</button>`;
+  }
+  el.innerHTML = h;
+  setTimeout(()=>{ const a=el.querySelector('.active'); a&&a.scrollIntoView({inline:'center',behavior:'smooth'}); },50);
+}
+
+function pick(m,y){ curM=m; curY=y; selCat='all'; buildMonths(); load(); }
+
+// ── LOAD ──
+async function load() {
+  if (!phone) {
+    document.getElementById('app').innerHTML =
+      '<div class="center"><div class="ico">🔒</div><p>Número não encontrado.<br>Use o link enviado no WhatsApp.</p></div>';
+    return;
+  }
+  document.getElementById('app').innerHTML = '<div class="center"><div class="ico">⏳</div><p>Carregando...</p></div>';
+  document.getElementById('hd-sub').textContent = MESES[curM]+' '+curY;
+
+  const start = `${curY}-${String(curM+1).padStart(2,'0')}-01`;
+  const lastDay = new Date(curY, curM+1, 0).getDate();
+  const end   = `${curY}-${String(curM+1).padStart(2,'0')}-${lastDay}`;
+
+  const { data:rows, error } = await db.from('gastos').select('*')
+    .eq('phone', phone).gte('data',start).lte('data',end).order('data',{ascending:false});
+
+  if (error) {
+    document.getElementById('app').innerHTML =
+      `<div class="center"><div class="ico">⚠️</div><p>Erro ao carregar.<br>${error.message}</p></div>`;
+    return;
+  }
+  data = rows||[];
+  render();
+}
+
+// ── RENDER ──
+function render() {
+  const filtered = selCat==='all' ? data : data.filter(e=>e.categoria===selCat);
+  const total    = filtered.reduce((s,e)=>s+Number(e.valor),0);
+  const totalAll = data.reduce((s,e)=>s+Number(e.valor),0);
+
+  // by category
+  const byCat = {};
+  data.forEach(e=>{ byCat[e.categoria]=(byCat[e.categoria]||0)+Number(e.valor); });
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+
+  let h = '';
+
+  // Cards
+  h += `<div class="cards">
+    <div class="card"><div class="card-label">Total gasto</div><div class="card-value green">${fmt(total)}</div></div>
+    <div class="card"><div class="card-label">Transações</div><div class="card-value">${filtered.length}</div></div>
+  </div>`;
+
+  // Category breakdown (only when all selected)
+  if (selCat==='all' && cats.length) {
+    h += `<div class="section"><div class="sec-title">Por categoria</div>`;
+    cats.forEach(([cat,val])=>{
+      const pct = totalAll>0 ? (val/totalAll*100).toFixed(0) : 0;
+      const c = color(cat);
+      h += `<div class="cat-row">
+        <div class="cat-icon" style="background:${c}1a">${emoji(cat)}</div>
+        <div class="cat-info">
+          <div class="cat-name">${cat}</div>
+          <div class="cat-track"><div class="cat-fill" style="width:${pct}%;background:${c}"></div></div>
+        </div>
+        <div class="cat-amount" style="color:${c}">${fmt(val)}</div>
+      </div>`;
+    });
+    h += `</div>`;
+  }
+
+  // Chips
+  const allCats = [...new Set(data.map(e=>e.categoria))].sort();
+  if (allCats.length > 1) {
+    h += `<div class="chips-scroll"><div class="chips-inner">
+      <button class="chip${selCat==='all'?' active':''}" onclick="filter('all')">Todos</button>`;
+    allCats.forEach(c=>{
+      h += `<button class="chip${selCat===c?' active':''}" onclick="filter('${c}')">${emoji(c)} ${c}</button>`;
+    });
+    h += `</div></div>`;
+  }
+
+  // List
+  h += `<div class="txs"><div class="sec-title">${filtered.length ? 'Lançamentos' : ''}</div>`;
+  if (!filtered.length) {
+    h += `<div class="center"><div class="ico">📭</div><p>Nenhum gasto em ${MESES[curM]}.</p></div>`;
+  } else {
+    filtered.forEach(tx=>{
+      const c = color(tx.categoria);
+      h += `<div class="tx">
+        <div class="tx-icon" style="background:${c}1a">${emoji(tx.categoria)}</div>
+        <div class="tx-info">
+          <div class="tx-desc">${tx.descricao||tx.categoria}</div>
+          <div class="tx-meta">${fmtD(tx.data)} · ${tx.categoria}</div>
+        </div>
+        <div class="tx-val">-${fmt(tx.valor)}</div>
+      </div>`;
+    });
+  }
+  h += `</div>`;
+
+  document.getElementById('app').innerHTML = h;
+}
+
+function filter(cat){ selCat=cat; render(); }
+
+// ── INIT ──
+buildMonths();
+load();
+</script>
 </body>
 </html>
